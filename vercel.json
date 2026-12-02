@@ -9,7 +9,7 @@
       "destination": "https://ngcsyzpjxvhnvwtdthfg.supabase.co/$1"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!sb/|assets/|sitemap\\.xml|robots\\.txt|googlea65db7a3a327316d\\.html).*)",
       "destination": "/index.html"
     }
   ],
