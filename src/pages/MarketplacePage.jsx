@@ -7,6 +7,7 @@ import { CATEGORIES, CONDITIONS } from '../utils/constants';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import ListingAlertsPanel from '../components/ListingAlertsPanel';
 
 export default function MarketplacePage() {
   const { currentUser } = useAuth();
@@ -212,6 +213,14 @@ export default function MarketplacePage() {
 
           {/* Results Grid */}
           <div>
+            <div style={{ marginBottom: '1.25rem' }}>
+              <ListingAlertsPanel
+                suggestedKeyword={searchTerm}
+                suggestedCategory={selectedCategory}
+                compact
+              />
+            </div>
+
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                 Showing <strong>{filteredProducts.length}</strong> available item{filteredProducts.length === 1 ? '' : 's'}

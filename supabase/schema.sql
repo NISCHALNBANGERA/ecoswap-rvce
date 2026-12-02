@@ -94,6 +94,19 @@ CREATE TABLE IF NOT EXISTS public.reports (
   updated_at timestamptz
 );
 
+CREATE TABLE IF NOT EXISTS public.listing_alerts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.users(uid) ON DELETE CASCADE,
+  keyword text NOT NULL CHECK (char_length(trim(keyword)) >= 2 AND char_length(keyword) <= 60),
+  category text NOT NULL DEFAULT 'All',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_listing_alerts_unique
+  ON public.listing_alerts (user_id, lower(trim(keyword)), category);
+CREATE INDEX IF NOT EXISTS idx_listing_alerts_user
+  ON public.listing_alerts (user_id, created_at DESC);
+
 -- 2. Security Helper Functions
 CREATE OR REPLACE FUNCTION public.is_verified_rvce()
 RETURNS boolean
@@ -187,6 +200,7 @@ ALTER TABLE public.product_contacts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.listing_alerts ENABLE ROW LEVEL SECURITY;
 
 -- Users policies
 DROP POLICY IF EXISTS "Users read own or admin" ON public.users;
@@ -277,6 +291,55 @@ CREATE POLICY "Verified user create report" ON public.reports
 DROP POLICY IF EXISTS "Admin update reports" ON public.reports;
 CREATE POLICY "Admin update reports" ON public.reports
   FOR UPDATE USING (public.is_admin());
+
+-- Listing alerts policies
+DROP POLICY IF EXISTS "User manage own listing alerts" ON public.listing_alerts;
+CREATE POLICY "User manage own listing alerts" ON public.listing_alerts
+  FOR ALL USING (public.is_verified_rvce() AND user_id = auth.uid())
+  WITH CHECK (public.is_verified_rvce() AND user_id = auth.uid());
+
+-- Automatic trigger to notify subscribed students when a matching product is listed or becomes AVAILABLE again
+CREATE OR REPLACE FUNCTION public.notify_matching_listing_alerts()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NEW.status <> 'AVAILABLE' THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.status = 'AVAILABLE' THEN
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.notifications (recipient_id, sender_id, title, message, product_id)
+  SELECT DISTINCT ON (a.user_id)
+    a.user_id,
+    NEW.seller_id,
+    'Item Alert Match: ' || a.keyword,
+    NEW.seller_name || ' just listed "' || NEW.name || '" for ₹' || round(NEW.price)::text || '!',
+    NEW.id
+  FROM public.listing_alerts a
+  WHERE a.user_id <> NEW.seller_id
+    AND (a.category = 'All' OR a.category = NEW.category)
+    AND (
+      position(lower(trim(a.keyword)) IN lower(NEW.name)) > 0
+      OR position(lower(trim(a.keyword)) IN lower(NEW.description)) > 0
+      OR position(lower(trim(a.keyword)) IN lower(NEW.category)) > 0
+    )
+  ORDER BY a.user_id, a.created_at DESC;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_notify_matching_listing_alerts ON public.products;
+CREATE TRIGGER trg_notify_matching_listing_alerts
+AFTER INSERT OR UPDATE OF status ON public.products
+FOR EACH ROW
+EXECUTE FUNCTION public.notify_matching_listing_alerts();
 
 -- 5. Atomic Transaction RPC Functions
 CREATE OR REPLACE FUNCTION public.get_platform_stats()

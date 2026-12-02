@@ -182,6 +182,8 @@ export default function Navbar() {
                                   navigate('/seller-dashboard');
                                 } else if (item.orderId) {
                                   navigate('/buyer-dashboard');
+                                } else if (item.productId) {
+                                  navigate(`/product/${item.productId}`);
                                 }
                               }}
                             >

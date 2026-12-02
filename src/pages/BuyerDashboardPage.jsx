@@ -20,6 +20,7 @@ import {
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
 import ConfirmDialog from '../components/ConfirmDialog';
+import ListingAlertsPanel from '../components/ListingAlertsPanel';
 
 export default function BuyerDashboardPage() {
   const { currentUser } = useAuth();
@@ -101,6 +102,10 @@ export default function BuyerDashboardPage() {
             </div>
             <div className="stat-card-label">Completed Purchases</div>
           </div>
+        </div>
+
+        <div style={{ marginBottom: '1.75rem' }}>
+          <ListingAlertsPanel />
         </div>
 
         {orders.length === 0 ? (
