@@ -58,6 +58,50 @@ function projectPoint([x, y, z], cx, cy, scale, fov = 4.2) {
   };
 }
 
+function drawIcosahedron(ctx, centerX, centerY, scale, ax, ay, az, intensity = 1) {
+  const transformed = RAW_VERTS.map((v) => rotatePoint(v, ax, ay, az));
+  const projected = transformed.map((v) => projectPoint(v, centerX, centerY, scale));
+
+  const facesWithDepth = ICO_FACES.map((face) => {
+    const zAvg =
+      (transformed[face[0]][2] +
+        transformed[face[1]][2] +
+        transformed[face[2]][2]) /
+      3;
+    return { face, zAvg };
+  }).sort((a, b) => a.zAvg - b.zAvg);
+
+  for (const { face, zAvg } of facesWithDepth) {
+    const p0 = projected[face[0]];
+    const p1 = projected[face[1]];
+    const p2 = projected[face[2]];
+
+    const depthLight = Math.max(0, Math.min(1, (zAvg + 1) / 2));
+    const fillAlpha = (0.06 + depthLight * 0.14) * intensity;
+    const strokeAlpha = (0.16 + depthLight * 0.30) * intensity;
+
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(34, 197, 94, ${fillAlpha.toFixed(3)})`;
+    ctx.fill();
+    ctx.strokeStyle = `rgba(21, 128, 61, ${strokeAlpha.toFixed(3)})`;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+  }
+
+  for (const p of projected) {
+    if (p.z > -0.2) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 2.8 * p.factor, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(21, 128, 61, ${(0.48 * intensity).toFixed(3)})`;
+      ctx.fill();
+    }
+  }
+}
+
 export default function Eco3DBackground() {
   const canvasRef = useRef(null);
 
@@ -68,10 +112,6 @@ export default function Eco3DBackground() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
-    const prefersReducedMotion =
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
     let animId = null;
     let width = 0;
     let height = 0;
@@ -79,13 +119,15 @@ export default function Eco3DBackground() {
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
     const miniCubes = [
-      { bx: 0.08, by: 0.24, size: 22, speed: 0.55, phase: 0.4 },
-      { bx: 0.16, by: 0.74, size: 28, speed: 0.42, phase: 1.6 },
-      { bx: 0.48, by: 0.16, size: 18, speed: 0.65, phase: 2.5 },
-      { bx: 0.55, by: 0.85, size: 24, speed: 0.48, phase: 3.7 },
-      { bx: 0.91, by: 0.22, size: 26, speed: 0.5, phase: 4.8 },
-      { bx: 0.88, by: 0.78, size: 20, speed: 0.6, phase: 5.9 },
-      { bx: 0.28, by: 0.46, size: 16, speed: 0.7, phase: 0.9 },
+      { bx: 0.06, by: 0.22, size: 22, speed: 0.55, phase: 0.4 },
+      { bx: 0.12, by: 0.82, size: 28, speed: 0.42, phase: 1.6 },
+      { bx: 0.36, by: 0.18, size: 18, speed: 0.65, phase: 2.5 },
+      { bx: 0.52, by: 0.86, size: 24, speed: 0.48, phase: 3.7 },
+      { bx: 0.68, by: 0.20, size: 20, speed: 0.58, phase: 4.1 },
+      { bx: 0.93, by: 0.24, size: 26, speed: 0.5, phase: 4.8 },
+      { bx: 0.90, by: 0.82, size: 22, speed: 0.6, phase: 5.9 },
+      { bx: 0.24, by: 0.52, size: 18, speed: 0.7, phase: 0.9 },
+      { bx: 0.76, by: 0.56, size: 20, speed: 0.52, phase: 2.9 },
     ];
 
     const resize = () => {
@@ -116,15 +158,15 @@ export default function Eco3DBackground() {
       pointer.y += (pointer.ty - pointer.y) * 0.05;
 
       const isMobile = width < 768;
-      const centerX = isMobile ? width * 0.76 : width * 0.82;
-      const centerY = isMobile ? height * 0.28 : height * 0.44;
-      const mainScale = Math.min(width, height) * (isMobile ? 0.21 : 0.24);
+      const centerX = isMobile ? width * 0.76 : width * 0.84;
+      const centerY = isMobile ? height * 0.28 : height * 0.42;
+      const mainScale = Math.min(width, height) * (isMobile ? 0.20 : 0.23);
 
       const ax = t * 0.36 + pointer.y * 0.35;
       const ay = t * 0.54 + pointer.x * 0.45;
       const az = t * 0.18;
 
-      // 1. Dual 3D orbital rings (circular reuse aura)
+      // 1. Dual 3D orbital rings around main crystal
       for (let r = 0; r < 2; r += 1) {
         const ringTiltX = r === 0 ? 1.12 + pointer.y * 0.2 : -0.95 + pointer.y * 0.15;
         const ringTiltY = r === 0 ? t * 0.35 : -t * 0.28;
@@ -145,7 +187,7 @@ export default function Eco3DBackground() {
           else ctx.lineTo(proj.x, proj.y);
         }
         ctx.strokeStyle =
-          r === 0 ? 'rgba(21, 128, 61, 0.26)' : 'rgba(13, 148, 136, 0.20)';
+          r === 0 ? 'rgba(21, 128, 61, 0.28)' : 'rgba(13, 148, 136, 0.22)';
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
@@ -159,52 +201,22 @@ export default function Eco3DBackground() {
         const orbProj = projectPoint(orbPt, centerX, centerY, mainScale);
         ctx.beginPath();
         ctx.arc(orbProj.x, orbProj.y, 5 * orbProj.factor, 0, Math.PI * 2);
-        ctx.fillStyle = r === 0 ? 'rgba(34, 197, 94, 0.72)' : 'rgba(13, 148, 136, 0.62)';
+        ctx.fillStyle = r === 0 ? 'rgba(34, 197, 94, 0.78)' : 'rgba(13, 148, 136, 0.68)';
         ctx.fill();
       }
 
-      // 2. Main 3D Eco-Icosahedron (sorted faces back-to-front)
-      const transformed = RAW_VERTS.map((v) => rotatePoint(v, ax, ay, az));
-      const projected = transformed.map((v) => projectPoint(v, centerX, centerY, mainScale));
-
-      const facesWithDepth = ICO_FACES.map((face) => {
-        const zAvg =
-          (transformed[face[0]][2] +
-            transformed[face[1]][2] +
-            transformed[face[2]][2]) /
-          3;
-        return { face, zAvg };
-      }).sort((a, b) => a.zAvg - b.zAvg);
-
-      for (const { face, zAvg } of facesWithDepth) {
-        const p0 = projected[face[0]];
-        const p1 = projected[face[1]];
-        const p2 = projected[face[2]];
-
-        const depthLight = Math.max(0, Math.min(1, (zAvg + 1) / 2));
-        const fillAlpha = 0.05 + depthLight * 0.14;
-        const strokeAlpha = 0.14 + depthLight * 0.28;
-
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.lineTo(p2.x, p2.y);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(34, 197, 94, ${fillAlpha.toFixed(3)})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(21, 128, 61, ${strokeAlpha.toFixed(3)})`;
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-      }
-
-      for (const p of projected) {
-        if (p.z > -0.2) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 2.8 * p.factor, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(21, 128, 61, 0.45)';
-          ctx.fill();
-        }
-      }
+      // 2. Main 3D Eco-Icosahedron (right side) & secondary 3D Eco-Icosahedron (bottom-left)
+      drawIcosahedron(ctx, centerX, centerY, mainScale, ax, ay, az, 1);
+      drawIcosahedron(
+        ctx,
+        isMobile ? width * 0.18 : width * 0.11,
+        isMobile ? height * 0.78 : height * 0.68,
+        mainScale * 0.56,
+        -ax * 0.8,
+        ay * 0.9,
+        -az,
+        0.78
+      );
 
       // 3. Floating 3D wireframe mini-cubes across viewport
       for (const cube of miniCubes) {
@@ -233,15 +245,13 @@ export default function Eco3DBackground() {
           ctx.moveTo(cVerts[i].x, cVerts[i].y);
           ctx.lineTo(cVerts[j].x, cVerts[j].y);
         }
-        ctx.strokeStyle = 'rgba(21, 128, 61, 0.24)';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = 'rgba(21, 128, 61, 0.28)';
+        ctx.lineWidth = 1.25;
         ctx.stroke();
       }
 
-      if (!prefersReducedMotion) {
-        t += 0.012;
-        animId = window.requestAnimationFrame(draw);
-      }
+      t += 0.013;
+      animId = window.requestAnimationFrame(draw);
     };
 
     draw();

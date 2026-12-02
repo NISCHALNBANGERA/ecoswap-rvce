@@ -248,7 +248,7 @@ export default function HomePage() {
       </section>
 
       {/* Dynamic Firestore Marketplace Listings */}
-      <section className="section" style={{ background: '#ffffff', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
+      <section className="section" style={{ background: 'rgba(255, 255, 255, 0.74)', backdropFilter: 'blur(6px)', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
         <div className="container">
           {!isVerifiedRVCE ? (
             <div className="card" style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%)' }}>

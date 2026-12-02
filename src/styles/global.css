@@ -1,6 +1,6 @@
 :root {
   --bg-page: #f7faf8;
-  --bg-surface: #ffffff;
+  --bg-surface: rgba(255, 255, 255, 0.86);
   --bg-subtle: #eef6f0;
   --bg-tint: #dcfce7;
   --primary: #15803d;
@@ -896,6 +896,19 @@ textarea {
   color: var(--primary);
   text-transform: uppercase;
   margin-bottom: 0.4rem;
+}
+
+.card,
+.filters-panel,
+.auth-card,
+.empty-state,
+.product-card,
+.category-card,
+.step-card,
+.sdg-card,
+.order-card,
+.stat-card {
+  backdrop-filter: blur(8px);
 }
 
 /* Cards & Forms */
