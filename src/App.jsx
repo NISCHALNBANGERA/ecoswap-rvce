@@ -15,6 +15,7 @@ import SellProductPage from './pages/SellProductPage';
 import SellerDashboardPage from './pages/SellerDashboardPage';
 import BuyerDashboardPage from './pages/BuyerDashboardPage';
 import ProfilePage from './pages/ProfilePage';
+import EcoLeaderboardPage from './pages/EcoLeaderboardPage';
 import AdminPage from './pages/AdminPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -98,6 +99,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <ProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/leaderboard"
+                  element={
+                    <ProtectedRoute>
+                      <EcoLeaderboardPage />
                     </ProtectedRoute>
                   }
                 />

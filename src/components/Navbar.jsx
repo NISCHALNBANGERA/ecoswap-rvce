@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Trophy,
   User,
   X,
 } from 'lucide-react';
@@ -121,6 +122,10 @@ export default function Navbar() {
                 <NavLink to="/buyer-dashboard" className="nav-link">
                   <Package size={16} />
                   My Orders
+                </NavLink>
+                <NavLink to="/leaderboard" className="nav-link">
+                  <Trophy size={16} />
+                  Leaderboard
                 </NavLink>
                 {isAdmin && (
                   <NavLink to="/admin" className="nav-link">
@@ -320,6 +325,9 @@ export default function Navbar() {
               </Link>
               <Link to="/buyer-dashboard" className="nav-link" onClick={() => setMobileOpen(false)}>
                 <Package size={16} /> Buyer Dashboard
+              </Link>
+              <Link to="/leaderboard" className="nav-link" onClick={() => setMobileOpen(false)}>
+                <Trophy size={16} /> Eco-Leaderboard
               </Link>
               <Link to="/profile" className="nav-link" onClick={() => setMobileOpen(false)}>
                 <User size={16} /> My Profile

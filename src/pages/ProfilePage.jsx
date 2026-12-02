@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Calendar, Mail, Save, ShieldCheck, User } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, Mail, Save, ShieldCheck, Trophy, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { getEcoImpactData } from '../services/ecoService';
+import EcoBadgeCard from '../components/EcoBadgeCard';
 import { formatDate, isValidPhone } from '../utils/constants';
 
 export default function ProfilePage() {
@@ -10,6 +13,7 @@ export default function ProfilePage() {
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [ecoStats, setEcoStats] = useState({ soldCount: 0, boughtCount: 0 });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -19,6 +23,18 @@ export default function ProfilePage() {
       setPhone(userProfile.phone || '');
     }
   }, [userProfile]);
+
+  useEffect(() => {
+    let active = true;
+    getEcoImpactData().then((res) => {
+      if (active && res?.myStats) {
+        setEcoStats(res.myStats);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -128,6 +144,18 @@ export default function ProfilePage() {
               {saving ? 'Saving Profile...' : 'Save Changes'}
             </button>
           </form>
+        </div>
+
+        <div style={{ marginTop: '1.5rem' }}>
+          <EcoBadgeCard
+            soldCount={ecoStats.soldCount}
+            boughtCount={ecoStats.boughtCount}
+          />
+          <div style={{ textAlign: 'center', marginTop: '0.85rem' }}>
+            <Link to="/leaderboard" className="btn btn-outline btn-sm">
+              <Trophy size={15} /> View Campus Eco-Leaderboard
+            </Link>
+          </div>
         </div>
       </div>
     </div>
