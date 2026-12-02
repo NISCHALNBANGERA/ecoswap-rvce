@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, LogOut, MailCheck, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -18,13 +18,17 @@ export default function VerifyEmailPage() {
   const [emailInput, setEmailInput] = useState('');
   const [checking, setChecking] = useState(false);
   const [resending, setResending] = useState(false);
+  const hasRedirectedRef = useRef(false);
 
   useEffect(() => {
     refreshVerificationStatus();
-  }, [refreshVerificationStatus]);
+    // Run once when landing on the verification callback page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    if (isVerifiedRVCE) {
+    if (isVerifiedRVCE && !hasRedirectedRef.current) {
+      hasRedirectedRef.current = true;
       toast.success('Email verified! Welcome to EcoSwap RVCE.');
       navigate('/marketplace', { replace: true });
     }
@@ -34,10 +38,11 @@ export default function VerifyEmailPage() {
     setChecking(true);
     try {
       const verified = await refreshVerificationStatus();
-      if (verified) {
+      if (verified && !hasRedirectedRef.current) {
+        hasRedirectedRef.current = true;
         toast.success('Email verified! Welcome to EcoSwap RVCE.');
         navigate('/marketplace', { replace: true });
-      } else {
+      } else if (!verified) {
         toast.info('Not verified yet. Open your @rvce.edu.in inbox and click the verification link.');
       }
     } catch (err) {
