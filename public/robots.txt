@@ -6,3 +6,5 @@ Disallow: /seller-dashboard
 Disallow: /buyer-dashboard
 Disallow: /buy/
 Disallow: /edit-product/
+
+Sitemap: https://ecoswap-rvce.vercel.app/sitemap.xml
