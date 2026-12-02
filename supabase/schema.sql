@@ -607,22 +607,17 @@ $$;
 -- Green Contributor Badges & Campus Eco-Leaderboard (compares sold vs bought; badge uses highest count)
 CREATE OR REPLACE FUNCTION public.get_eco_impact_data()
 RETURNS json
-LANGUAGE plpgsql
+LANGUAGE sql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-DECLARE
-  v_uid uuid := auth.uid();
-  v_my_stats json;
-  v_leaderboard json;
-BEGIN
   WITH completed_orders AS (
-    SELECT id, seller_id, buyer_id, COALESCE(product_price, 0) AS price
+    SELECT seller_id, buyer_id, COALESCE(product_price, 0) AS price
     FROM public.orders
     WHERE order_status = 'Completed'
   ),
-  user_counts AS (
+  enriched AS (
     SELECT
       u.uid,
       u.name,
@@ -631,62 +626,20 @@ BEGIN
       (SELECT COALESCE(sum(o.price), 0) FROM completed_orders o WHERE o.seller_id = u.uid OR o.buyer_id = u.uid)::numeric AS reused_value
     FROM public.users u
   ),
-  enriched AS (
-    SELECT
-      uid,
-      name,
-      sold_count,
-      bought_count,
-      GREATEST(sold_count, bought_count)::int AS highest_count,
-      (sold_count + bought_count)::int AS total_trades,
-      reused_value
-    FROM user_counts
+  scored AS (
+    SELECT *, GREATEST(sold_count, bought_count)::int AS highest_count, (sold_count + bought_count)::int AS total_trades
+    FROM enriched
   )
-  SELECT
-    (
-      SELECT json_build_object(
-        'name', e.name,
-        'soldCount', e.sold_count,
-        'boughtCount', e.bought_count,
-        'highestCount', e.highest_count,
-        'totalTrades', e.total_trades,
-        'reusedValue', e.reused_value
-      )
-      FROM enriched e
-      WHERE e.uid = v_uid
-    ),
-    (
-      SELECT COALESCE(json_agg(t), '[]'::json)
-      FROM (
-        SELECT
-          name,
-          sold_count AS "soldCount",
-          bought_count AS "boughtCount",
-          highest_count AS "highestCount",
-          total_trades AS "totalTrades",
-          reused_value AS "reusedValue"
-        FROM enriched
-        WHERE total_trades > 0
-        ORDER BY highest_count DESC, total_trades DESC, reused_value DESC
-        LIMIT 20
-      ) t
-    )
-  INTO v_my_stats, v_leaderboard;
-
-  RETURN json_build_object(
+  SELECT json_build_object(
     'myStats', COALESCE(
-      v_my_stats,
-      json_build_object(
-        'soldCount', 0,
-        'boughtCount', 0,
-        'highestCount', 0,
-        'totalTrades', 0,
-        'reusedValue', 0
-      )
+      (SELECT json_build_object('name', name, 'soldCount', sold_count, 'boughtCount', bought_count, 'highestCount', highest_count, 'totalTrades', total_trades, 'reusedValue', reused_value) FROM scored WHERE uid = auth.uid()),
+      json_build_object('soldCount', 0, 'boughtCount', 0, 'highestCount', 0, 'totalTrades', 0, 'reusedValue', 0)
     ),
-    'leaderboard', v_leaderboard
+    'leaderboard', COALESCE(
+      (SELECT json_agg(t) FROM (SELECT name, sold_count AS "soldCount", bought_count AS "boughtCount", highest_count AS "highestCount", total_trades AS "totalTrades", reused_value AS "reusedValue" FROM scored WHERE total_trades > 0 ORDER BY highest_count DESC, total_trades DESC, reused_value DESC LIMIT 20) t),
+      '[]'::json
+    )
   );
-END;
 $$;
 
 -- 6. Storage Bucket for Product Images
