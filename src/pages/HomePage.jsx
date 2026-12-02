@@ -29,6 +29,7 @@ import { CATEGORIES, formatPrice } from '../utils/constants';
 import ProductCard from '../components/ProductCard';
 import LoadingSpinner from '../components/LoadingSpinner';
 import EmptyState from '../components/EmptyState';
+import Eco3DBackground from '../components/Eco3DBackground';
 
 const CATEGORY_ICONS = {
   'Electronics and Gadgets': Tv,
@@ -98,6 +99,7 @@ export default function HomePage() {
     <div>
       {/* Hero Section */}
       <section className="hero">
+        <Eco3DBackground />
         <div className="container hero-grid">
           <div>
             <div className="hero-pill">
