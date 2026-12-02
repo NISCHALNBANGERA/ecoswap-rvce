@@ -571,3 +571,16 @@ CREATE POLICY "Owner or admin delete product images" ON storage.objects
     AND public.is_verified_rvce()
     AND ((storage.foldername(name))[1] = auth.uid()::text OR public.is_admin())
   );
+
+-- 7. Schema, Table & RPC Grants (RLS policies above strictly enforce row access)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+GRANT EXECUTE ON FUNCTION public.is_verified_rvce() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_platform_stats() TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.place_order(uuid, text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.accept_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.complete_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cancel_order(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_remove_product(uuid, text) TO authenticated;
