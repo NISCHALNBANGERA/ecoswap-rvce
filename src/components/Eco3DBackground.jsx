@@ -30,19 +30,16 @@ const CUBE_EDGES = [
 ];
 
 function rotatePoint([x, y, z], ax, ay, az) {
-  // Rotate around X
   const cx = Math.cos(ax);
   const sx = Math.sin(ax);
   const y1 = y * cx - z * sx;
   const z1 = y * sx + z * cx;
 
-  // Rotate around Y
   const cy = Math.cos(ay);
   const sy = Math.sin(ay);
   const x2 = x * cy + z1 * sy;
   const z2 = -x * sy + z1 * cy;
 
-  // Rotate around Z
   const cz = Math.cos(az);
   const sz = Math.sin(az);
   const x3 = x2 * cz - y1 * sz;
@@ -81,18 +78,19 @@ export default function Eco3DBackground() {
     let dpr = 1;
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
 
-    const miniCubes = Array.from({ length: 7 }, (_, i) => ({
-      bx: (i % 2 === 0 ? 0.14 : 0.84) + ((i * 0.17) % 0.16) - 0.08,
-      by: 0.18 + ((i * 0.13) % 0.68),
-      size: 16 + (i % 3) * 8,
-      speed: 0.4 + (i % 4) * 0.18,
-      phase: i * 1.1,
-    }));
+    const miniCubes = [
+      { bx: 0.08, by: 0.24, size: 22, speed: 0.55, phase: 0.4 },
+      { bx: 0.16, by: 0.74, size: 28, speed: 0.42, phase: 1.6 },
+      { bx: 0.48, by: 0.16, size: 18, speed: 0.65, phase: 2.5 },
+      { bx: 0.55, by: 0.85, size: 24, speed: 0.48, phase: 3.7 },
+      { bx: 0.91, by: 0.22, size: 26, speed: 0.5, phase: 4.8 },
+      { bx: 0.88, by: 0.78, size: 20, speed: 0.6, phase: 5.9 },
+      { bx: 0.28, by: 0.46, size: 16, speed: 0.7, phase: 0.9 },
+    ];
 
     const resize = () => {
-      const rect = canvas.parentElement?.getBoundingClientRect();
-      width = rect ? rect.width : window.innerWidth;
-      height = rect ? rect.height : 560;
+      width = window.innerWidth;
+      height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -118,19 +116,19 @@ export default function Eco3DBackground() {
       pointer.y += (pointer.ty - pointer.y) * 0.05;
 
       const isMobile = width < 768;
-      const centerX = isMobile ? width * 0.72 : width * 0.77;
-      const centerY = isMobile ? height * 0.34 : height * 0.52;
-      const mainScale = Math.min(width, height) * (isMobile ? 0.24 : 0.31);
+      const centerX = isMobile ? width * 0.76 : width * 0.82;
+      const centerY = isMobile ? height * 0.28 : height * 0.44;
+      const mainScale = Math.min(width, height) * (isMobile ? 0.21 : 0.24);
 
-      const ax = t * 0.35 + pointer.y * 0.35;
-      const ay = t * 0.52 + pointer.x * 0.45;
+      const ax = t * 0.36 + pointer.y * 0.35;
+      const ay = t * 0.54 + pointer.x * 0.45;
       const az = t * 0.18;
 
       // 1. Dual 3D orbital rings (circular reuse aura)
       for (let r = 0; r < 2; r += 1) {
         const ringTiltX = r === 0 ? 1.12 + pointer.y * 0.2 : -0.95 + pointer.y * 0.15;
         const ringTiltY = r === 0 ? t * 0.35 : -t * 0.28;
-        const radius = r === 0 ? 1.38 : 1.62;
+        const radius = r === 0 ? 1.38 : 1.66;
         const steps = 64;
 
         ctx.beginPath();
@@ -147,11 +145,10 @@ export default function Eco3DBackground() {
           else ctx.lineTo(proj.x, proj.y);
         }
         ctx.strokeStyle =
-          r === 0 ? 'rgba(21, 128, 61, 0.22)' : 'rgba(13, 148, 136, 0.16)';
-        ctx.lineWidth = 1.5;
+          r === 0 ? 'rgba(21, 128, 61, 0.26)' : 'rgba(13, 148, 136, 0.20)';
+        ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        // Orbiting glowing node on each ring
         const orbAngle = t * (r === 0 ? 0.9 : -0.7) + r * 2.1;
         const orbPt = rotatePoint(
           [Math.cos(orbAngle) * radius, Math.sin(orbAngle) * radius, 0],
@@ -161,8 +158,8 @@ export default function Eco3DBackground() {
         );
         const orbProj = projectPoint(orbPt, centerX, centerY, mainScale);
         ctx.beginPath();
-        ctx.arc(orbProj.x, orbProj.y, 4.5 * orbProj.factor, 0, Math.PI * 2);
-        ctx.fillStyle = r === 0 ? 'rgba(34, 197, 94, 0.65)' : 'rgba(13, 148, 136, 0.55)';
+        ctx.arc(orbProj.x, orbProj.y, 5 * orbProj.factor, 0, Math.PI * 2);
+        ctx.fillStyle = r === 0 ? 'rgba(34, 197, 94, 0.72)' : 'rgba(13, 148, 136, 0.62)';
         ctx.fill();
       }
 
@@ -185,8 +182,8 @@ export default function Eco3DBackground() {
         const p2 = projected[face[2]];
 
         const depthLight = Math.max(0, Math.min(1, (zAvg + 1) / 2));
-        const fillAlpha = 0.03 + depthLight * 0.11;
-        const strokeAlpha = 0.08 + depthLight * 0.22;
+        const fillAlpha = 0.05 + depthLight * 0.14;
+        const strokeAlpha = 0.14 + depthLight * 0.28;
 
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
@@ -196,27 +193,26 @@ export default function Eco3DBackground() {
         ctx.fillStyle = `rgba(34, 197, 94, ${fillAlpha.toFixed(3)})`;
         ctx.fill();
         ctx.strokeStyle = `rgba(21, 128, 61, ${strokeAlpha.toFixed(3)})`;
-        ctx.lineWidth = 1.1;
+        ctx.lineWidth = 1.25;
         ctx.stroke();
       }
 
-      // Glowing vertices on front half
       for (const p of projected) {
         if (p.z > -0.2) {
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 2.5 * p.factor, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(21, 128, 61, 0.35)';
+          ctx.arc(p.x, p.y, 2.8 * p.factor, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(21, 128, 61, 0.45)';
           ctx.fill();
         }
       }
 
-      // 3. Floating 3D wireframe mini-cubes
+      // 3. Floating 3D wireframe mini-cubes across viewport
       for (const cube of miniCubes) {
-        const cx = cube.bx * width + pointer.x * 16;
+        const cx = cube.bx * width + pointer.x * 18;
         const cy =
           cube.by * height +
-          Math.sin(t * cube.speed + cube.phase) * 14 +
-          pointer.y * 12;
+          Math.sin(t * cube.speed + cube.phase) * 16 +
+          pointer.y * 14;
 
         const cVerts = CUBE_VERTS.map((v) =>
           projectPoint(
@@ -237,8 +233,8 @@ export default function Eco3DBackground() {
           ctx.moveTo(cVerts[i].x, cVerts[i].y);
           ctx.lineTo(cVerts[j].x, cVerts[j].y);
         }
-        ctx.strokeStyle = 'rgba(21, 128, 61, 0.15)';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(21, 128, 61, 0.24)';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
       }
 

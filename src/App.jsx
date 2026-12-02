@@ -6,6 +6,7 @@ import Footer from './components/Footer';
 import SupabaseSetupBanner from './components/SupabaseSetupBanner';
 import ToastContainer from './components/ToastContainer';
 import ProtectedRoute from './components/ProtectedRoute';
+import Eco3DBackground from './components/Eco3DBackground';
 
 import HomePage from './pages/HomePage';
 import MarketplacePage from './pages/MarketplacePage';
@@ -28,6 +29,7 @@ export default function App() {
       <AuthProvider>
         <BrowserRouter>
           <div className="app-shell">
+            <Eco3DBackground />
             <SupabaseSetupBanner />
             <Navbar />
             <main className="main-content">
