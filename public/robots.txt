@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /profile
+Disallow: /seller-dashboard
+Disallow: /buyer-dashboard
+Disallow: /buy/
+Disallow: /edit-product/
