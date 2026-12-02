@@ -5,6 +5,10 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/sb/(.*)",
+      "destination": "https://ngcsyzpjxvhnvwtdthfg.supabase.co/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
