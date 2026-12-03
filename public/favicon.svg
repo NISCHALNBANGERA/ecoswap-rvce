@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ecoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#15803d" />
+      <stop offset="100%" stop-color="#22c55e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ecoGrad)" />
+  <path
+    d="M368 144c-96 0-178 44-208 134-12 36-8 72 6 100l-34 34c-8 8-8 22 0 30s22 8 30 0l34-34c28 14 64 18 100 6 90-30 134-112 134-208 0-34-28-62-62-62zm-150 202c-8-14-10-32-3-50 18-48 64-82 130-94-36 32-74 78-94 126l-33 18z"
+    fill="#ffffff"
+  />
+</svg>
