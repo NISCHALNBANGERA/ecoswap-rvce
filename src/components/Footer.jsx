@@ -66,6 +66,17 @@ export default function Footer() {
               </li>
             </ul>
           </div>
+
+          <div>
+            <h4>Developers</h4>
+            <ul className="footer-links" style={{ color: '#cbd5e1' }}>
+              <li>Nischal N Bangera</li>
+              <li>Nithin S Naik</li>
+              <li>Mithil M</li>
+              <li>Nived S</li>
+              <li>Harsha T Patel</li>
+            </ul>
+          </div>
         </div>
 
         <div className="footer-bottom">

@@ -1368,8 +1368,8 @@ textarea {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr 1.2fr;
-  gap: 2rem;
+  grid-template-columns: 1.4fr 0.9fr 1fr 1.15fr 0.95fr;
+  gap: 1.75rem;
   margin-bottom: 2.5rem;
 }
 
