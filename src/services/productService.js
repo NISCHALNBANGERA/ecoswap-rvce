@@ -22,6 +22,9 @@ function mapProduct(row) {
     imageUrls: row.image_urls || [],
     status: row.status,
     isFeatured: Boolean(row.is_featured),
+    allowBarter: Boolean(row.allow_barter),
+    swapWantedItem: row.swap_wanted_item || '',
+    swapBalanceAmount: Number(row.swap_balance_amount || 0),
     reservedBy: row.reserved_by || null,
     activeOrderId: row.active_order_id || null,
     createdAt: row.created_at,
@@ -41,6 +44,9 @@ export async function createProduct({
   condition,
   imageUrls,
   isFeatured = false,
+  allowBarter = false,
+  swapWantedItem = '',
+  swapBalanceAmount = 0,
 }) {
   if (!supabase) throw new Error('Supabase is not configured.');
 
@@ -57,6 +63,9 @@ export async function createProduct({
       image_urls: imageUrls,
       status: PRODUCT_STATUS.AVAILABLE,
       is_featured: Boolean(isFeatured),
+      allow_barter: Boolean(allowBarter),
+      swap_wanted_item: allowBarter ? swapWantedItem.trim() : null,
+      swap_balance_amount: allowBarter ? Number(swapBalanceAmount || 0) : 0,
     })
     .select()
     .single();
@@ -117,6 +126,7 @@ export async function getSellerProducts(sellerId) {
 export async function updateProduct(productId, sellerId, updates) {
   if (!supabase) throw new Error('Supabase is not configured.');
 
+  const allowBarter = Boolean(updates.allowBarter);
   const { error } = await supabase
     .from('products')
     .update({
@@ -127,6 +137,9 @@ export async function updateProduct(productId, sellerId, updates) {
       condition: updates.condition,
       image_urls: updates.imageUrls,
       is_featured: Boolean(updates.isFeatured),
+      allow_barter: allowBarter,
+      swap_wanted_item: allowBarter ? (updates.swapWantedItem || '').trim() : null,
+      swap_balance_amount: allowBarter ? Number(updates.swapBalanceAmount || 0) : 0,
       seller_name: updates.sellerName?.trim() || undefined,
       updated_at: new Date().toISOString(),
     })

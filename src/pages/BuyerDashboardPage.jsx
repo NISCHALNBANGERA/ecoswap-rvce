@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowLeftRight,
   Mail,
   MapPin,
   Package,
@@ -148,7 +149,17 @@ export default function BuyerDashboardPage() {
                     </div>
 
                     <div style={{ fontWeight: 700, color: 'var(--primary-dark)', marginBottom: '0.5rem' }}>
-                      {formatPrice(order.productPrice)} • Ordered {formatDateTime(order.createdAt)}
+                      {order.orderType === 'BARTER' ? (
+                        <span className="badge badge-blue" style={{ marginRight: '0.45rem' }}>
+                          <ArrowLeftRight size={12} /> Barter: {order.barterOfferedItem}
+                          {Number(order.barterBalanceAmount) > 0
+                            ? ` + ${formatPrice(order.barterBalanceAmount)}`
+                            : ''}
+                        </span>
+                      ) : (
+                        formatPrice(order.productPrice)
+                      )}{' '}
+                      • Ordered {formatDateTime(order.createdAt)}
                     </div>
 
                     <div style={{ display: 'grid', gap: '0.28rem', fontSize: '0.86rem', color: 'var(--text-secondary)' }}>

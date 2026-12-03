@@ -26,6 +26,9 @@ CREATE TABLE IF NOT EXISTS public.products (
   image_urls text[] NOT NULL DEFAULT '{}',
   status text NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'RESERVED', 'SOLD')),
   is_featured boolean NOT NULL DEFAULT false,
+  allow_barter boolean NOT NULL DEFAULT false,
+  swap_wanted_item text,
+  swap_balance_amount numeric NOT NULL DEFAULT 0 CHECK (swap_balance_amount >= 0),
   reserved_by uuid REFERENCES public.users(uid),
   active_order_id uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -59,6 +62,9 @@ CREATE TABLE IF NOT EXISTS public.orders (
   buyer_email text NOT NULL,
   buyer_phone text NOT NULL,
   pickup_location text NOT NULL,
+  order_type text NOT NULL DEFAULT 'PURCHASE' CHECK (order_type IN ('PURCHASE', 'BARTER')),
+  barter_offered_item text,
+  barter_balance_amount numeric NOT NULL DEFAULT 0,
   order_status text NOT NULL DEFAULT 'Pending Seller Confirmation'
     CHECK (order_status IN ('Pending Seller Confirmation', 'Accepted', 'Completed', 'Cancelled')),
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -356,11 +362,14 @@ AS $$
   );
 $$;
 
+DROP FUNCTION IF EXISTS public.place_order(uuid, text, text, text);
 CREATE OR REPLACE FUNCTION public.place_order(
   p_product_id uuid,
   p_buyer_name text,
   p_buyer_phone text,
-  p_pickup_location text
+  p_pickup_location text,
+  p_order_type text DEFAULT 'PURCHASE',
+  p_barter_offered_item text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -373,9 +382,18 @@ DECLARE
   v_prod public.products%ROWTYPE;
   v_contact public.product_contacts%ROWTYPE;
   v_order_id uuid := gen_random_uuid();
+  v_clean_type text := upper(COALESCE(NULLIF(trim(p_order_type), ''), 'PURCHASE'));
+  v_clean_barter_item text := NULLIF(trim(COALESCE(p_barter_offered_item, '')), '');
+  v_balance numeric := 0;
+  v_notif_title text;
+  v_notif_msg text;
 BEGIN
   IF NOT public.is_verified_rvce() THEN
     RAISE EXCEPTION 'Verified @rvce.edu.in account required.';
+  END IF;
+
+  IF v_clean_type NOT IN ('PURCHASE', 'BARTER') THEN
+    RAISE EXCEPTION 'Invalid order type.';
   END IF;
 
   SELECT * INTO v_buyer FROM public.users WHERE uid = v_uid;
@@ -393,6 +411,16 @@ BEGIN
     RAISE EXCEPTION 'This product is no longer available (%).', v_prod.status;
   END IF;
 
+  IF v_clean_type = 'BARTER' THEN
+    IF NOT v_prod.allow_barter THEN
+      RAISE EXCEPTION 'This listing is not open for barter exchange.';
+    END IF;
+    IF v_clean_barter_item IS NULL THEN
+      RAISE EXCEPTION 'Please describe the item you are offering in exchange.';
+    END IF;
+    v_balance := COALESCE(v_prod.swap_balance_amount, 0);
+  END IF;
+
   SELECT * INTO v_contact FROM public.product_contacts WHERE product_id = p_product_id;
 
   UPDATE public.products
@@ -406,20 +434,30 @@ BEGIN
     id, product_id, product_name, product_price, product_image, product_category,
     seller_id, seller_name, seller_phone, seller_email,
     buyer_id, buyer_name, buyer_email, buyer_phone,
-    pickup_location, order_status
+    pickup_location, order_type, barter_offered_item, barter_balance_amount, order_status
   ) VALUES (
     v_order_id, v_prod.id, v_prod.name, v_prod.price, v_prod.image_urls[1], v_prod.category,
     v_prod.seller_id, v_prod.seller_name, COALESCE(v_contact.seller_phone, ''), COALESCE(v_contact.seller_email, ''),
     v_uid, trim(p_buyer_name), v_buyer.email, trim(p_buyer_phone),
-    trim(p_pickup_location), 'Pending Seller Confirmation'
+    trim(p_pickup_location), v_clean_type, v_clean_barter_item, v_balance, 'Pending Seller Confirmation'
   );
+
+  IF v_clean_type = 'BARTER' THEN
+    v_notif_title := 'New Barter Swap Request';
+    v_notif_msg := trim(p_buyer_name) || ' wants to swap "' || v_clean_barter_item || '"' ||
+      CASE WHEN v_balance > 0 THEN ' + ₹' || round(v_balance)::text ELSE '' END ||
+      ' for "' || v_prod.name || '" (Pickup: ' || trim(p_pickup_location) || ').';
+  ELSE
+    v_notif_title := 'New Order Request';
+    v_notif_msg := trim(p_buyer_name) || ' requested "' || v_prod.name || '" (Pickup: ' || trim(p_pickup_location) || ').';
+  END IF;
 
   INSERT INTO public.notifications (recipient_id, sender_id, title, message, order_id, product_id)
   VALUES (
     v_prod.seller_id,
     v_uid,
-    'New Order Request',
-    trim(p_buyer_name) || ' requested "' || v_prod.name || '" (Pickup: ' || trim(p_pickup_location) || ').',
+    v_notif_title,
+    v_notif_msg,
     v_order_id,
     v_prod.id
   );
@@ -680,7 +718,7 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_verified_rvce() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_platform_stats() TO anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.place_order(uuid, text, text, text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.place_order(uuid, text, text, text, text, text) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.accept_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.complete_order(uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.cancel_order(uuid) TO authenticated;

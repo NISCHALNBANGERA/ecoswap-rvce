@@ -19,6 +19,9 @@ function mapOrder(row) {
     buyerEmail: row.buyer_email,
     buyerPhone: row.buyer_phone,
     pickupLocation: row.pickup_location,
+    orderType: row.order_type || 'PURCHASE',
+    barterOfferedItem: row.barter_offered_item || '',
+    barterBalanceAmount: Number(row.barter_balance_amount || 0),
     orderStatus: row.order_status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -30,6 +33,8 @@ export async function placeOrderTransaction({
   buyerName,
   buyerPhone,
   pickupLocation,
+  orderType = 'PURCHASE',
+  barterOfferedItem = '',
 }) {
   if (!supabase) throw new Error('Supabase is not configured.');
   const { data, error } = await supabase.rpc('place_order', {
@@ -37,6 +42,8 @@ export async function placeOrderTransaction({
     p_buyer_name: buyerName,
     p_buyer_phone: buyerPhone,
     p_pickup_location: pickupLocation,
+    p_order_type: orderType,
+    p_barter_offered_item: orderType === 'BARTER' ? barterOfferedItem : null,
   });
 
   if (error) throw new Error(error.message);

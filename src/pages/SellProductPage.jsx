@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ImagePlus, Save, UploadCloud, X } from 'lucide-react';
+import { ArrowLeftRight, ImagePlus, Save, UploadCloud, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -31,6 +31,9 @@ export default function SellProductPage() {
   const [description, setDescription] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [isFeatured, setIsFeatured] = useState(false);
+  const [allowBarter, setAllowBarter] = useState(false);
+  const [swapWantedItem, setSwapWantedItem] = useState('');
+  const [swapBalanceAmount, setSwapBalanceAmount] = useState('0');
 
   const [existingImageUrls, setExistingImageUrls] = useState([]);
   const [newFiles, setNewFiles] = useState([]);
@@ -68,6 +71,9 @@ export default function SellProductPage() {
           setDescription(product.description || '');
           setContactPhone(product.sellerPhone || userProfile?.phone || '');
           setIsFeatured(Boolean(product.isFeatured));
+          setAllowBarter(Boolean(product.allowBarter));
+          setSwapWantedItem(product.swapWantedItem || '');
+          setSwapBalanceAmount(String(product.swapBalanceAmount ?? 0));
           setExistingImageUrls(product.imageUrls || []);
         }
       } catch (err) {
@@ -146,6 +152,17 @@ export default function SellProductPage() {
       setError('Please upload at least one photograph of the product.');
       return;
     }
+    const numericSwapBalance = Number(swapBalanceAmount || 0);
+    if (allowBarter) {
+      if (swapWantedItem.trim().length < 2) {
+        setError('Please enter the product you want in exchange for barter (e.g., Arduino Uno).');
+        return;
+      }
+      if (Number.isNaN(numericSwapBalance) || numericSwapBalance < 0) {
+        setError('Barter balance amount must be ₹0 or greater.');
+        return;
+      }
+    }
 
     setSubmitting(true);
     setUploadProgress(0);
@@ -173,6 +190,9 @@ export default function SellProductPage() {
           description,
           imageUrls: finalImages,
           isFeatured,
+          allowBarter,
+          swapWantedItem,
+          swapBalanceAmount: numericSwapBalance,
           sellerName,
           sellerEmail: currentUser.email,
           sellerPhone: contactPhone,
@@ -191,6 +211,9 @@ export default function SellProductPage() {
           condition,
           imageUrls: finalImages,
           isFeatured,
+          allowBarter,
+          swapWantedItem,
+          swapBalanceAmount: numericSwapBalance,
         });
         toast.success('Product listed on EcoSwap RVCE!');
       }
@@ -361,6 +384,66 @@ export default function SellProductPage() {
               <div className="form-hint">
                 Only visible to verified @rvce.edu.in students for campus pickup coordination.
               </div>
+            </div>
+
+            <div
+              style={{
+                background: 'var(--bg-subtle)',
+                border: '1px solid #bbf7d0',
+                borderRadius: 'var(--radius-md)',
+                padding: '1rem',
+                marginBottom: '1.15rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                <input
+                  id="prod-barter"
+                  type="checkbox"
+                  checked={allowBarter}
+                  onChange={(e) => setAllowBarter(e.target.checked)}
+                  style={{ width: 17, height: 17, accentColor: 'var(--primary)' }}
+                />
+                <label
+                  htmlFor="prod-barter"
+                  style={{ fontSize: '0.94rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--primary-dark)' }}
+                >
+                  <ArrowLeftRight size={16} /> Open to Barter / Item Exchange (+ Minimal Balance ₹)
+                </label>
+              </div>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.35rem 0 0' }}>
+                Example: Selling an <strong>ESP32</strong>? Accept an <strong>Arduino Uno + ₹150</strong> minimal balance from the buyer!
+              </p>
+
+              {allowBarter && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem', marginTop: '0.9rem' }}>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label" htmlFor="swap-wanted">Required Exchange Product</label>
+                    <input
+                      id="swap-wanted"
+                      type="text"
+                      className="form-control"
+                      placeholder="e.g., Arduino Uno / Casio Calculator"
+                      value={swapWantedItem}
+                      onChange={(e) => setSwapWantedItem(e.target.value)}
+                      required={allowBarter}
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label" htmlFor="swap-balance">Minimal Balance Amount (₹ INR)</label>
+                    <input
+                      id="swap-balance"
+                      type="number"
+                      min="0"
+                      step="1"
+                      className="form-control"
+                      placeholder="e.g., 150 (0 for even swap)"
+                      value={swapBalanceAmount}
+                      onChange={(e) => setSwapBalanceAmount(e.target.value)}
+                    />
+                    <div className="form-hint">Buyer gives the item + this ₹ balance to match value</div>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="form-group" style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>

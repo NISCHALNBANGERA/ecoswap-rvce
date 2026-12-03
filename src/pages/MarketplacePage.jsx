@@ -22,6 +22,7 @@ export default function MarketplacePage() {
   const [selectedCondition, setSelectedCondition] = useState('All');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
+  const [barterOnly, setBarterOnly] = useState(false);
   const [sortBy, setSortBy] = useState('newest');
 
   useEffect(() => {
@@ -59,7 +60,11 @@ export default function MarketplacePage() {
         const matchName = item.name?.toLowerCase().includes(q);
         const matchDesc = item.description?.toLowerCase().includes(q);
         const matchCat = item.category?.toLowerCase().includes(q);
-        if (!matchName && !matchDesc && !matchCat) return false;
+        const matchSwap = item.swapWantedItem?.toLowerCase().includes(q);
+        if (!matchName && !matchDesc && !matchCat && !matchSwap) return false;
+      }
+      if (barterOnly && !item.allowBarter) {
+        return false;
       }
       if (selectedCategory !== 'All' && item.category !== selectedCategory) {
         return false;
@@ -85,7 +90,7 @@ export default function MarketplacePage() {
     });
 
     return result;
-  }, [products, searchTerm, selectedCategory, selectedCondition, minPrice, maxPrice, sortBy]);
+  }, [products, searchTerm, selectedCategory, selectedCondition, minPrice, maxPrice, barterOnly, sortBy]);
 
   const resetFilters = () => {
     setSearchTerm('');
@@ -93,6 +98,7 @@ export default function MarketplacePage() {
     setSelectedCondition('All');
     setMinPrice('');
     setMaxPrice('');
+    setBarterOnly(false);
     setSortBy('newest');
     setSearchParams({});
   };
@@ -196,7 +202,7 @@ export default function MarketplacePage() {
               </div>
             </div>
 
-            <div className="form-group" style={{ marginBottom: 0 }}>
+            <div className="form-group">
               <label className="form-label" htmlFor="filter-sort">Sort By</label>
               <select
                 id="filter-sort"
@@ -208,6 +214,19 @@ export default function MarketplacePage() {
                 <option value="price_asc">Price: Lowest to Highest</option>
                 <option value="price_desc">Price: Highest to Lowest</option>
               </select>
+            </div>
+
+            <div className="form-group" style={{ marginBottom: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <input
+                id="filter-barter"
+                type="checkbox"
+                checked={barterOnly}
+                onChange={(e) => setBarterOnly(e.target.checked)}
+                style={{ width: 16, height: 16, accentColor: 'var(--primary)' }}
+              />
+              <label htmlFor="filter-barter" style={{ fontSize: '0.88rem', fontWeight: 600, cursor: 'pointer' }}>
+                Barter / Swap Eligible Only
+              </label>
             </div>
           </aside>
 

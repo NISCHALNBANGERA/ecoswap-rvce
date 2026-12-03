@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Eye, ShoppingBag, User, Calendar } from 'lucide-react';
+import { ArrowLeftRight, Calendar, Eye, ShoppingBag, User } from 'lucide-react';
 import { formatDate, formatPrice } from '../utils/constants';
 
 export default function ProductCard({ product, currentUserId }) {
@@ -30,6 +30,27 @@ export default function ProductCard({ product, currentUserId }) {
         </Link>
         <div className="product-price">{formatPrice(product.price)}</div>
 
+        {product.allowBarter && product.swapWantedItem && (
+          <div
+            className="badge badge-blue"
+            style={{
+              alignSelf: 'flex-start',
+              marginBottom: '0.6rem',
+              borderRadius: 'var(--radius-sm)',
+              whiteSpace: 'normal',
+              lineHeight: 1.35,
+            }}
+          >
+            <ArrowLeftRight size={13} style={{ flexShrink: 0 }} />
+            <span>
+              Swap: {product.swapWantedItem}
+              {Number(product.swapBalanceAmount) > 0
+                ? ` + ${formatPrice(product.swapBalanceAmount)}`
+                : ''}
+            </span>
+          </div>
+        )}
+
         <div className="product-meta">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
             <User size={13} />
@@ -53,7 +74,7 @@ export default function ProductCard({ product, currentUserId }) {
           ) : (
             <Link to={`/buy/${product.id}`} className="btn btn-primary btn-sm">
               <ShoppingBag size={15} />
-              Buy Now
+              {product.allowBarter ? 'Buy / Swap' : 'Buy Now'}
             </Link>
           )}
         </div>

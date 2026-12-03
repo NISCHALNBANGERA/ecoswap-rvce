@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   Calendar,
   Flag,
   Handshake,
@@ -176,6 +177,28 @@ export default function ProductDetailsPage() {
               {formatPrice(product.price)}
             </div>
 
+            {product.allowBarter && product.swapWantedItem && (
+              <div
+                style={{
+                  background: '#f0f9ff',
+                  border: '1px solid #bae6fd',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '0.9rem 1rem',
+                  marginBottom: '1.15rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 700, color: '#0369a1', marginBottom: '0.25rem' }}>
+                  <ArrowLeftRight size={16} /> Barter / Exchange Option Available
+                </div>
+                <div style={{ fontSize: '0.9rem', color: 'var(--text-main)' }}>
+                  Seller accepts: <strong>{product.swapWantedItem}</strong>
+                  {Number(product.swapBalanceAmount) > 0
+                    ? ` + ${formatPrice(product.swapBalanceAmount)} minimal balance`
+                    : ' (Even swap — ₹0 extra)'}
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
               <span>Condition: <strong>{product.condition}</strong></span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -226,10 +249,18 @@ export default function ProductDetailsPage() {
                   Edit Your Listing
                 </Link>
               ) : isAvailable ? (
-                <Link to={`/buy/${product.id}`} className="btn btn-primary btn-lg" style={{ flex: 1 }}>
-                  <ShoppingBag size={18} />
-                  Buy Now (Reserve on Campus)
-                </Link>
+                <>
+                  <Link to={`/buy/${product.id}`} className="btn btn-primary btn-lg" style={{ flex: 1 }}>
+                    <ShoppingBag size={18} />
+                    Buy Now ({formatPrice(product.price)})
+                  </Link>
+                  {product.allowBarter && (
+                    <Link to={`/buy/${product.id}?mode=barter`} className="btn btn-secondary btn-lg" style={{ flex: 1 }}>
+                      <ArrowLeftRight size={18} />
+                      Propose Barter Swap
+                    </Link>
+                  )}
+                </>
               ) : (
                 <button type="button" className="btn btn-outline btn-lg" style={{ flex: 1 }} disabled>
                   Currently {product.status}
